@@ -1,0 +1,48 @@
+# Visual Studio and .NET build output
+.vs/
+bin/
+obj/
+**/bin/
+**/obj/
+
+# Per-user IDE and publish artifacts
+*.user
+*.suo
+*.publishproj
+publish/
+
+# Local databases and credentials
+*.db
+*.sqlite
+*.sqlite3
+*.mdf
+*.ldf
+*.bak
+.env
+.env.*
+secret
+secrets
+credential
+credentials
+password
+passwords
+secret.*
+secrets.*
+credential.*
+credentials.*
+password.*
+passwords.*
+*.secret
+*.secrets
+*.password
+*.pfx
+*.p12
+*.pem
+*.key
+*.token
+id_rsa
+id_ed25519
+
+# Logs and temporary files
+*.log
+*.tmp
