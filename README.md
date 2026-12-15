@@ -1,91 +1,91 @@
 # Cafe Management System
 
-A .NET 10 Windows Forms desktop application backed by SQL Server 2022. The application uses ADO.NET with `Microsoft.Data.SqlClient`, Windows Integrated Authentication by default, stored procedures for every database write, and parameterized reads for user-entered search values.
+A Windows desktop application for managing cafe customers, menu items, orders, and payments. It is built with .NET 10 Windows Forms and SQL Server 2022, using ADO.NET through `Microsoft.Data.SqlClient`.
+
+## Features
+
+- Dashboard counts for customers, menu availability, open and daily orders, and daily payments.
+- Customer and menu search, create, update, and soft deactivation.
+- Order creation and detail entry with an 8% tax calculation and saved price snapshots.
+- Partial payments, outstanding balance checks, and payment history.
+- Parameterized database access, stored procedure writes, and visible validation/error feedback.
 
 ## Requirements
 
-- Windows and the .NET 10 SDK.
-- SQL Server 2022 Database Engine, running and reachable. SSMS by itself is not a database engine.
-- `sqlcmd` for running the supplied setup and test scripts.
-- Visual Studio Community with the .NET desktop development workload, or VS Code with the configured .NET SDK.
+- Windows x64 and the .NET 10 SDK.
+- SQL Server Database Engine and `sqlcmd` for database setup and SQL verification.
+- Windows Integrated Authentication by default; SqlClient-supported authentication can be configured with the application connection string environment variable.
 
-## Database setup
+## Database safety and setup
 
-The setup is additive and repeatable: it creates `CafeManagementSystem` only when absent, creates missing tables and indexes, and inserts seed rows only when their natural keys are missing. It never drops a database or clears existing application data. The scripts do not attempt to migrate an incompatible pre-existing schema.
+The application and all supplied SQL scripts target `CafeManagementSystem_QA_20261214`. The application rejects a configured connection string that names a different catalog or attaches a database file. The setup scripts are additive and repeatable; they create missing objects and seed missing rows, and are not schema migration scripts. No script drops a database or truncates application data.
 
-Open PowerShell and run the master script from the `Database` directory:
+To set up the QA database, open PowerShell in the `Database` directory and run:
 
 ```powershell
-Set-Location 'C:\Users\Fahad Khalid\OneDrive\Desktop\UniveristyProject\CafeManagementSystem\Database'
 sqlcmd -S localhost -E -C -i .\00_Master_Setup.sql -b
 ```
 
-`-E` uses Windows Authentication; no database password is stored in this project. The scripts create seven tables and seed at least 20 linked records in each. Seed customers use reserved `.test` email addresses.
+The master script runs, in order, `01_Database_Setup.sql`, `02_Stored_Procedures.sql`, `03_Functions.sql`, and `04_Database_Tests.sql`. Run setup only against the named QA catalog. Do not redirect these scripts to a production or original database.
 
-Scripts may also be run individually in this order:
-
-1. `01_Database_Setup.sql` — database, tables, keys, constraints, indexes, seed records.
-2. `02_Stored_Procedures.sql` — create/alter, search, order, payment, and dashboard procedures.
-3. `03_Functions.sql` — scalar and table-valued functions.
-4. `04_Database_Tests.sql` — row-count, integrity, calculation, procedure, invalid-input, and function tests.
-
-To connect to another SQL Server, provide a connection string through `CAFE_DB_CONNECTION`. For example, in the same PowerShell session that starts the app:
+For a different SQL Server instance, configure `CAFE_DB_CONNECTION` in the same process environment that starts the application. It must still name the QA catalog, for example:
 
 ```powershell
-$env:CAFE_DB_CONNECTION = 'Server=localhost\SQLEXPRESS;Database=CafeManagementSystem;Integrated Security=True;Encrypt=True;TrustServerCertificate=True'
+$env:CAFE_DB_CONNECTION = 'Server=localhost\SQLEXPRESS;Database=CafeManagementSystem_QA_20261214;Integrated Security=True;Encrypt=True;TrustServerCertificate=True'
 ```
 
-The connection string may use Windows Authentication or another supported SqlClient authentication mode. Do not put credentials in source files or commit them.
+Do not place database credentials in source files or commit them.
 
-## Build and run
+## Build, run, and test
 
-From this directory:
+From the repository directory:
 
 ```powershell
 dotnet restore .\CafeManagementSystem.sln
 dotnet build .\CafeManagementSystem.sln -c Debug
+dotnet build .\CafeManagementSystem.sln -c Release
+dotnet test .\CafeManagementSystem.QA\CafeManagementSystem.QA.csproj -c Debug
+dotnet test .\CafeManagementSystem.QA\CafeManagementSystem.QA.csproj -c Release
 dotnet run --project .\CafeManagementSystem.csproj
 ```
 
-Open `CafeManagementSystem.sln` in Visual Studio Community. The original `CafeManagementSystem.slnx` is also retained. The configured target is `net10.0-windows`.
+The QA integration tests use the same data access layer as the application and require the QA schema to exist. Their connection guard rejects non-QA catalogs. They create uniquely identified test rows and remove only those rows during cleanup. These tests exercise database integration; they do not replace GUI acceptance testing.
 
-## Application screens
+The self-contained x64 single-file Release publish is configured in `Properties/PublishProfiles/win-x64.pubxml`:
 
-- **Dashboard** — live counts for active customers, available items, open orders, today's orders, and today's payments.
-- **Customers** — add, search, view, update (including the primary phone), and deactivate customer profiles. Deactivation preserves order history.
-- **Menu** — add, search, view, update, and mark menu items unavailable. Historical order prices remain unchanged.
-- **Orders** — choose an active customer, menu item, staff account, and quantity; create an order or add a line to a selected open order; view/search orders and their lines.
-- **Payments** — record a payment up to the outstanding balance and search payment history.
+```powershell
+dotnet publish .\CafeManagementSystem.csproj -c Release -p:PublishProfile=win-x64
+```
 
-The UI displays records fetched from SQL Server; there are no hardcoded customer/order demo grids. Customer and menu “Delete” actions are soft deletes to preserve foreign-key history.
+## Screens
 
-## Data model
+- **Dashboard:** live business counts.
+- **Customers:** create, search, update contact details, and deactivate profiles while preserving order history.
+- **Menu:** create, search, update, and mark items unavailable while retaining historical order prices.
+- **Orders:** create orders, add item quantities, and review order details and calculated totals.
+- **Payments:** record payments up to the outstanding balance and search transaction history.
 
-- `USER_ACCOUNT` is referenced by `ORDER_RECORD`.
-- `CUSTOMER` owns one or more `CUSTOMER_PHONE` rows and has many `ORDER_RECORD` rows.
-- `ORDER_RECORD` has one or more `ORDER_DETAIL` rows and may have multiple `PAYMENT` rows.
-- `ORDER_DETAIL` references `MENU_ITEM` and snapshots its unit price at order time.
-- Order subtotal is maintained from line totals; tax is calculated at 8%, and total is a persisted computed column (`Subtotal + TaxAmount`).
+## Data model and database objects
 
-## Database object inventory
+The seven required tables are `USER_ACCOUNT`, `CUSTOMER`, `CUSTOMER_PHONE`, `MENU_ITEM`, `ORDER_RECORD`, `ORDER_DETAIL`, and `PAYMENT`. Order details retain the item price at order time. Subtotal is maintained from line totals, tax is 8%, and total is computed from subtotal and tax. Customer and menu deactivation preserve related business history.
 
-The 17 stored procedures are:
+The database contains 17 stored procedures for customer, menu, order, payment, and dashboard operations, plus 10 functions: four scalar, three inline table-valued, and three multi-statement table-valued. See `Database/02_Stored_Procedures.sql` and `Database/03_Functions.sql` for their definitions.
 
-| Area | Procedures |
-|---|---|
-| Customer | `usp_Customer_Create`, `usp_Customer_Update`, `usp_Customer_Delete`, `usp_Customer_Get`, `usp_Customer_Search` |
-| Menu | `usp_MenuItem_Create`, `usp_MenuItem_Update`, `usp_MenuItem_Delete`, `usp_MenuItem_Get`, `usp_MenuItem_Search` |
-| Orders | `usp_Order_Create`, `usp_Order_AddDetail`, `usp_Order_Search`, `usp_Order_Get` |
-| Payments and dashboard | `usp_Payment_Record`, `usp_Payment_History`, `usp_Dashboard_Get` |
+## Repository layout
 
-The 10 functions are:
+```text
+CafeManagementSystem/
+├── CafeManagementSystem.QA/   MSTest QA integration suite
+├── Data/                      SQL Server access layer
+├── Database/                  Setup, procedures, functions, and SQL tests
+├── Properties/PublishProfiles/ x64 self-contained publish profile
+├── UI/                        Dashboard and management screens
+├── CafeManagementSystem.csproj
+├── CafeManagementSystem.sln
+├── Project_Report.md           Implementation and verification report
+└── README.md
+```
 
-| Type | Functions |
-|---|---|
-| Scalar (4) | `fn_CustomerOrderCount`, `fn_OrderBalance`, `fn_CustomerLifetimeSpend`, `fn_MenuItemIsAvailable` |
-| Inline table-valued (3) | `fn_CustomerOrderHistory`, `fn_MenuItemSales`, `fn_OrderPayments` |
-| Multi-statement table-valued (3) | `fn_OrderSummary`, `fn_CustomerBalances`, `fn_MenuAvailabilityReport` |
+## Verified project state
 
-## Verification
-
-Run the master setup script to apply the database objects and execute `04_Database_Tests.sql`. The test script checks actual table row counts and calculation/relationship consistency, tests both accepted and rejected operations, checks function results, and removes its temporary test rows. See [Project_Report.md](./Project_Report.md) for the observed results from this workspace.
+On 2026-12-15, Debug and Release solution builds completed with zero warnings and zero errors; all four QA integration tests passed in each configuration; and `04_Database_Tests.sql` passed against the QA database. The published Release app launched and connected to QA. GUI workflow evidence, database counts, and known limitations are recorded in [Project_Report.md](./Project_Report.md).

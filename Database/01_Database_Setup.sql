@@ -7,13 +7,13 @@ SET CONCAT_NULL_YIELDS_NULL ON;
 SET NUMERIC_ROUNDABORT OFF;
 GO
 
-IF DB_ID(N'CafeManagementSystem') IS NULL
+IF DB_ID(N'CafeManagementSystem_QA_20261214') IS NULL
 BEGIN
-    EXEC(N'CREATE DATABASE [CafeManagementSystem]');
+    EXEC(N'CREATE DATABASE [CafeManagementSystem_QA_20261214]');
 END;
 GO
 
-USE [CafeManagementSystem];
+USE [CafeManagementSystem_QA_20261214];
 GO
 
 IF OBJECT_ID(N'dbo.USER_ACCOUNT', N'U') IS NULL
@@ -294,4 +294,4 @@ WHERE o.OrderSourceKey LIKE N'seed-order-%'
   AND NOT EXISTS (SELECT 1 FROM dbo.PAYMENT p WHERE p.OrderID = o.OrderID);
 GO
 
-PRINT N'CafeManagementSystem database schema and repeatable seed data are ready.';
+PRINT N'CafeManagementSystem_QA_20261214 schema and repeatable seed data are ready.';

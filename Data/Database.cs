@@ -5,23 +5,26 @@ namespace CafeManagementSystem.Data;
 
 internal static class Database
 {
+    private const string QaDatabaseName = "CafeManagementSystem_QA_20261214";
+
     private static readonly string DefaultConnectionString = new SqlConnectionStringBuilder
     {
         DataSource = "localhost",
-        InitialCatalog = "CafeManagementSystem",
+        InitialCatalog = QaDatabaseName,
         IntegratedSecurity = true,
         Encrypt = true,
         TrustServerCertificate = true,
         ConnectTimeout = 5,
-        ApplicationName = "CafeManagementSystem"
+        ApplicationName = "CafeManagementSystem QA"
     }.ConnectionString;
 
     public static SqlConnection OpenConnection()
     {
         var configuredConnectionString = Environment.GetEnvironmentVariable("CAFE_DB_CONNECTION");
-        var connection = new SqlConnection(string.IsNullOrWhiteSpace(configuredConnectionString)
+        var connectionString = string.IsNullOrWhiteSpace(configuredConnectionString)
             ? DefaultConnectionString
-            : configuredConnectionString);
+            : ValidateQaConnectionString(configuredConnectionString);
+        var connection = new SqlConnection(connectionString);
         try
         {
             connection.Open();
@@ -32,6 +35,16 @@ internal static class Database
             connection.Dispose();
             throw;
         }
+    }
+
+    private static string ValidateQaConnectionString(string connectionString)
+    {
+        var builder = new SqlConnectionStringBuilder(connectionString);
+        if (!string.Equals(builder.InitialCatalog, QaDatabaseName, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException($"CAFE_DB_CONNECTION must explicitly target {QaDatabaseName}.");
+        if (builder.UserInstance || !string.IsNullOrWhiteSpace(builder.AttachDBFilename))
+            throw new InvalidOperationException("CAFE_DB_CONNECTION cannot attach a database file or use a user instance.");
+        return builder.ConnectionString;
     }
 
     public static void TestConnection()

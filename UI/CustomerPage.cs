@@ -54,8 +54,8 @@ internal sealed class CustomerPage : PageBase
         {
             var data = Database.Call("dbo.usp_Customer_Search",
                 Database.Parameter("@SearchTerm", SqlDbType.NVarChar, string.IsNullOrWhiteSpace(_search.Text) ? null : _search.Text.Trim(), 120));
-            Bind(_grid, data);
             _selectedCustomerID = null;
+            Bind(_grid, data);
         }
         catch (Exception exception)
         {

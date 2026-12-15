@@ -1,4 +1,4 @@
-USE [CafeManagementSystem];
+USE [CafeManagementSystem_QA_20261214];
 GO
 
 CREATE OR ALTER FUNCTION dbo.fn_CustomerOrderCount (@CustomerID INT)

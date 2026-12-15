@@ -12,4 +12,12 @@
     <PackageReference Include="Microsoft.Data.SqlClient" Version="6.1.3" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="CafeManagementSystem.QA" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Remove="CafeManagementSystem.QA\**\*.cs" />
+  </ItemGroup>
+
 </Project>

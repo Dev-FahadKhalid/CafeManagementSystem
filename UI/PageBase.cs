@@ -97,6 +97,15 @@ internal static class CafeTheme
 
 internal abstract class PageBase : UserControl
 {
+    private readonly Label _statusMessage = new()
+    {
+        AutoSize = true,
+        ForeColor = CafeTheme.Accent,
+        Font = new Font("Segoe UI", 9.5F, FontStyle.Bold),
+        Margin = new Padding(0, 0, 0, 8),
+        Visible = false
+    };
+
     protected readonly FlowLayoutPanel Actions = new()
     {
         Dock = DockStyle.Fill,
@@ -115,9 +124,10 @@ internal abstract class PageBase : UserControl
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
-            RowCount = 3,
+            RowCount = 4,
             BackColor = CafeTheme.Canvas
         };
+        root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
@@ -145,6 +155,7 @@ internal abstract class PageBase : UserControl
         var actionHost = new Panel { Dock = DockStyle.Fill, AutoSize = true, Padding = new Padding(0, 0, 0, 6) };
         actionHost.Controls.Add(Actions);
         root.Controls.Add(actionHost, 0, 1);
+        root.Controls.Add(_statusMessage, 0, 2);
 
         var content = new Panel
         {
@@ -153,7 +164,7 @@ internal abstract class PageBase : UserControl
             Padding = new Padding(14),
             BorderStyle = BorderStyle.FixedSingle
         };
-        root.Controls.Add(content, 0, 2);
+        root.Controls.Add(content, 0, 3);
         Content = content;
     }
 
@@ -174,9 +185,10 @@ internal abstract class PageBase : UserControl
             MessageBoxIcon.Error);
     }
 
-    protected static void ShowInformation(string message)
+    protected void ShowInformation(string message)
     {
-        MessageBox.Show(message, "Cafe Management System", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        _statusMessage.Text = message;
+        _statusMessage.Visible = true;
     }
 
     protected void AddAction(string text, Action action, bool primary = false)

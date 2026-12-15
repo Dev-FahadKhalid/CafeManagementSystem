@@ -109,7 +109,7 @@ internal sealed class OrderPage : PageBase
             _customer.DisplayMember = "DisplayName";
             _customer.ValueMember = "CustomerID";
             _item.DataSource = Database.Query(
-                "SELECT MenuItemID, CONCAT(ItemName, N' — $', CONVERT(VARCHAR(20), Price)) AS DisplayName, Price FROM dbo.MENU_ITEM WHERE IsAvailable = 1 ORDER BY Category, ItemName;");
+                "SELECT MenuItemID, CONCAT(ItemName, N' — Rs', CONVERT(VARCHAR(20), Price)) AS DisplayName, Price FROM dbo.MENU_ITEM WHERE IsAvailable = 1 ORDER BY Category, ItemName;");
             _item.DisplayMember = "DisplayName";
             _item.ValueMember = "MenuItemID";
             _staff.DataSource = Database.Query(
@@ -144,9 +144,9 @@ internal sealed class OrderPage : PageBase
         {
             var data = Database.Call("dbo.usp_Order_Search",
                 Database.Parameter("@SearchTerm", SqlDbType.NVarChar, string.IsNullOrWhiteSpace(_search.Text) ? null : _search.Text.Trim(), 120));
-            Bind(_orders, data);
             _selectedOrderID = null;
             _details.DataSource = null;
+            Bind(_orders, data);
         }
         catch (Exception exception)
         {
@@ -156,8 +156,12 @@ internal sealed class OrderPage : PageBase
 
     private void SelectOrder()
     {
-        if (_orders.CurrentRow?.DataBoundItem is not DataRowView row)
+        if (_orders.SelectedRows.Count == 0 || _orders.CurrentRow?.DataBoundItem is not DataRowView row)
+        {
+            _selectedOrderID = null;
+            _details.DataSource = null;
             return;
+        }
         _selectedOrderID = Convert.ToInt32(row["OrderID"]);
         try
         {

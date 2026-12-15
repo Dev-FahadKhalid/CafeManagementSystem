@@ -80,7 +80,7 @@ internal sealed class PaymentPage : PageBase
         try
         {
             var data = Database.Query(
-                "SELECT o.OrderID, CONCAT(N'#', o.OrderID, N' — ', c.FirstName, N' ', c.LastName, N' — due $', CONVERT(VARCHAR(30), o.TotalAmount - COALESCE(p.AmountPaid, 0))) AS DisplayName, CONVERT(DECIMAL(12,2), o.TotalAmount - COALESCE(p.AmountPaid, 0)) AS BalanceDue " +
+                "SELECT o.OrderID, CONCAT(N'#', o.OrderID, N' — ', c.FirstName, N' ', c.LastName, N' — due Rs', CONVERT(VARCHAR(30), o.TotalAmount - COALESCE(p.AmountPaid, 0))) AS DisplayName, CONVERT(DECIMAL(12,2), o.TotalAmount - COALESCE(p.AmountPaid, 0)) AS BalanceDue " +
                 "FROM dbo.ORDER_RECORD o JOIN dbo.CUSTOMER c ON c.CustomerID = o.CustomerID " +
                 "OUTER APPLY (SELECT SUM(Amount) AS AmountPaid FROM dbo.PAYMENT WHERE OrderID = o.OrderID) p " +
                 "WHERE o.OrderStatus <> N'Cancelled' AND o.TotalAmount > COALESCE(p.AmountPaid, 0) ORDER BY o.OrderDate DESC;");

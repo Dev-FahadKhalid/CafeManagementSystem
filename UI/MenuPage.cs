@@ -66,8 +66,8 @@ internal sealed class MenuPage : PageBase
         {
             var data = Database.Call("dbo.usp_MenuItem_Search",
                 Database.Parameter("@SearchTerm", SqlDbType.NVarChar, string.IsNullOrWhiteSpace(_search.Text) ? null : _search.Text.Trim(), 120));
-            Bind(_grid, data);
             _selectedMenuItemID = null;
+            Bind(_grid, data);
         }
         catch (Exception exception)
         {
