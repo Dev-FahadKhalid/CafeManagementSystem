@@ -16,7 +16,7 @@ Cafe Management System is a Windows desktop application for customer, menu, orde
 
 `Program.cs` initializes WinForms and opens `UI/MainForm.cs`, which navigates among the five screens. Screen implementations are in `UI/`. `Data/Database.cs` centralizes SQL Server connection creation, parameterized reads, and stored procedure execution. The application defaults to `CafeManagementSystem_QA_20261214`; configured connections are rejected unless they explicitly name that catalog and do not attach a database file.
 
-The SQL scripts in `Database/` define the QA database, its tables and indexes, 17 stored procedures, 10 functions, and the database verification workflow. The setup scripts are additive and repeatable, not a migration mechanism for incompatible schemas.
+The SQL scripts in `Database/` define the QA database, its tables and indexes, 17 stored procedures, 10 functions, four audit triggers, and the database verification workflow. The setup scripts are additive and repeatable, not a migration mechanism for incompatible schemas.
 
 ## Data design and business rules
 
@@ -32,6 +32,8 @@ The SQL scripts in `Database/` define the QA database, its tables and indexes, 1
 
 The order subtotal follows its detail lines, tax is 8%, and total is subtotal plus tax. Payment recording checks the balance while locking the relevant order. Customer deactivation and menu unavailability preserve referential and historical data.
 
+The four triggers in `Database/05_Triggers.sql` write audit rows for order detail insert/update/delete, new payments, menu price changes, and customer activation changes. They use set-based `inserted` and `deleted` joins for multi-row statements. They do not change order totals, payment balances, or order status. Their audit tables have no business-row foreign keys, so audit history is independent of source-row retention.
+
 ## Verification results — 2026-12-15
 
 | Check | Result |
@@ -41,6 +43,7 @@ The order subtotal follows its detail lines, tax is 8%, and total is subtotal pl
 | QA integration tests, Debug | PASS — 4 passed, 0 failed, 0 skipped. |
 | QA integration tests, Release | PASS — 4 passed, 0 failed, 0 skipped. |
 | `Database/04_Database_Tests.sql` | PASS — run only in `CafeManagementSystem_QA_20261214`; verified required tables, calculations, operations, procedures, functions, and invalid-input behavior. Temporary test rows were cleaned by the script. |
+| `Database/05_Triggers.sql` | PASS — four triggers and four audit tables installed in QA; transactional checks cover all actions, multi-row changes, value mapping, unrelated-update filtering, and rollback. The script is safe to rerun. |
 | Published application | PASS — self-contained single-file x64 Release executable exists and launched, showing a successful QA database connection. |
 | `git diff --check` | PASS — no whitespace errors. |
 | Original database | PASS — verification commands and application connection targeted the QA catalog; no original-database records were modified. |

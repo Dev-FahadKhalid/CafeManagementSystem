@@ -277,7 +277,7 @@ public sealed class QaWorkflowTests
     {
         using var connection = Database.OpenConnection();
         using var command = new SqlCommand(
-            "DELETE FROM dbo.CUSTOMER_PHONE WHERE CustomerID = @CustomerID; DELETE FROM dbo.CUSTOMER WHERE CustomerID = @CustomerID;",
+            "DELETE FROM dbo.CUSTOMER_STATUS_AUDIT WHERE CustomerID = @CustomerID; DELETE FROM dbo.CUSTOMER_PHONE WHERE CustomerID = @CustomerID; DELETE FROM dbo.CUSTOMER WHERE CustomerID = @CustomerID;",
             connection);
         command.Parameters.Add("@CustomerID", SqlDbType.Int).Value = customerId;
         command.ExecuteNonQuery();
@@ -287,7 +287,7 @@ public sealed class QaWorkflowTests
     {
         using var connection = Database.OpenConnection();
         using var command = new SqlCommand(
-            "DELETE FROM dbo.MENU_ITEM WHERE MenuItemID = @MenuItemID AND NOT EXISTS (SELECT 1 FROM dbo.ORDER_DETAIL WHERE MenuItemID = @MenuItemID);",
+            "DELETE FROM dbo.MENU_ITEM_PRICE_AUDIT WHERE MenuItemID = @MenuItemID; DELETE FROM dbo.MENU_ITEM WHERE MenuItemID = @MenuItemID AND NOT EXISTS (SELECT 1 FROM dbo.ORDER_DETAIL WHERE MenuItemID = @MenuItemID);",
             connection);
         command.Parameters.Add("@MenuItemID", SqlDbType.Int).Value = menuItemId;
         command.ExecuteNonQuery();
@@ -298,7 +298,7 @@ public sealed class QaWorkflowTests
         using var connection = Database.OpenConnection();
         using var transaction = connection.BeginTransaction();
         using var command = new SqlCommand(
-            "DELETE FROM dbo.PAYMENT WHERE OrderID = @OrderID; DELETE FROM dbo.ORDER_DETAIL WHERE OrderID = @OrderID; DELETE FROM dbo.ORDER_RECORD WHERE OrderID = @OrderID;",
+            "DELETE FROM dbo.PAYMENT WHERE OrderID = @OrderID; DELETE FROM dbo.ORDER_DETAIL WHERE OrderID = @OrderID; DELETE FROM dbo.ORDER_RECORD WHERE OrderID = @OrderID; DELETE FROM dbo.PAYMENT_AUDIT WHERE OrderID = @OrderID; DELETE FROM dbo.ORDER_DETAIL_AUDIT WHERE OrderID = @OrderID;",
             connection,
             transaction);
         command.Parameters.Add("@OrderID", SqlDbType.Int).Value = orderId;

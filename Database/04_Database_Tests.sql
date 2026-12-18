@@ -149,9 +149,19 @@ BEGIN TRY
     IF NOT EXISTS (SELECT 1 FROM dbo.fn_MenuAvailabilityReport() WHERE MenuItemID=@TestMenuID AND IsAvailable=0)
         THROW 51921, 'Menu availability multi-statement function omitted the deactivated test item.', 1;
 
+    -- Remove audit rows produced by this test before removing its temporary source rows.
+    IF OBJECT_ID(N'dbo.PAYMENT_AUDIT', N'U') IS NOT NULL
+        DELETE FROM dbo.PAYMENT_AUDIT WHERE OrderID = @OrderID;
+    IF OBJECT_ID(N'dbo.MENU_ITEM_PRICE_AUDIT', N'U') IS NOT NULL
+        DELETE FROM dbo.MENU_ITEM_PRICE_AUDIT WHERE MenuItemID = @TestMenuID;
+    IF OBJECT_ID(N'dbo.CUSTOMER_STATUS_AUDIT', N'U') IS NOT NULL
+        DELETE FROM dbo.CUSTOMER_STATUS_AUDIT WHERE CustomerID = @CustomerID;
+
     DELETE FROM dbo.PAYMENT WHERE OrderID = @OrderID;
     DELETE FROM dbo.ORDER_DETAIL WHERE OrderID = @OrderID;
     DELETE FROM dbo.ORDER_RECORD WHERE OrderID = @OrderID;
+    IF OBJECT_ID(N'dbo.ORDER_DETAIL_AUDIT', N'U') IS NOT NULL
+        DELETE FROM dbo.ORDER_DETAIL_AUDIT WHERE OrderID = @OrderID;
     DELETE FROM dbo.CUSTOMER_PHONE WHERE CustomerID = @CustomerID;
     DELETE FROM dbo.CUSTOMER WHERE CustomerID = @CustomerID;
     DELETE FROM dbo.MENU_ITEM WHERE MenuItemID = @TestMenuID;
@@ -159,17 +169,27 @@ END TRY
 BEGIN CATCH
     IF @OrderID IS NOT NULL
     BEGIN
+        IF OBJECT_ID(N'dbo.PAYMENT_AUDIT', N'U') IS NOT NULL
+            DELETE FROM dbo.PAYMENT_AUDIT WHERE OrderID = @OrderID;
         DELETE FROM dbo.PAYMENT WHERE OrderID = @OrderID;
         DELETE FROM dbo.ORDER_DETAIL WHERE OrderID = @OrderID;
         DELETE FROM dbo.ORDER_RECORD WHERE OrderID = @OrderID;
+        IF OBJECT_ID(N'dbo.ORDER_DETAIL_AUDIT', N'U') IS NOT NULL
+            DELETE FROM dbo.ORDER_DETAIL_AUDIT WHERE OrderID = @OrderID;
     END;
     IF @CustomerID IS NOT NULL
     BEGIN
+        IF OBJECT_ID(N'dbo.CUSTOMER_STATUS_AUDIT', N'U') IS NOT NULL
+            DELETE FROM dbo.CUSTOMER_STATUS_AUDIT WHERE CustomerID = @CustomerID;
         DELETE FROM dbo.CUSTOMER_PHONE WHERE CustomerID = @CustomerID;
         DELETE FROM dbo.CUSTOMER WHERE CustomerID = @CustomerID;
     END;
     IF @TestMenuID IS NOT NULL
+    BEGIN
+        IF OBJECT_ID(N'dbo.MENU_ITEM_PRICE_AUDIT', N'U') IS NOT NULL
+            DELETE FROM dbo.MENU_ITEM_PRICE_AUDIT WHERE MenuItemID = @TestMenuID;
         DELETE FROM dbo.MENU_ITEM WHERE MenuItemID = @TestMenuID AND NOT EXISTS (SELECT 1 FROM dbo.ORDER_DETAIL WHERE MenuItemID=@TestMenuID);
+    END;
     THROW;
 END CATCH;
 

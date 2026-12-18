@@ -26,7 +26,7 @@ To set up the QA database, open PowerShell in the `Database` directory and run:
 sqlcmd -S localhost -E -C -i .\00_Master_Setup.sql -b
 ```
 
-The master script runs, in order, `01_Database_Setup.sql`, `02_Stored_Procedures.sql`, `03_Functions.sql`, and `04_Database_Tests.sql`. Run setup only against the named QA catalog. Do not redirect these scripts to a production or original database.
+The master script runs, in order, `01_Database_Setup.sql`, `02_Stored_Procedures.sql`, `03_Functions.sql`, `05_Triggers.sql`, and `04_Database_Tests.sql`. The trigger script creates four rerunnable audit triggers and audit tables, then runs transaction-scoped QA checks that roll back their generated rows. Run setup only against the named QA catalog. Do not redirect these scripts to a production or original database.
 
 For a different SQL Server instance, configure `CAFE_DB_CONNECTION` in the same process environment that starts the application. It must still name the QA catalog, for example:
 
@@ -69,7 +69,7 @@ dotnet publish .\CafeManagementSystem.csproj -c Release -p:PublishProfile=win-x6
 
 The seven required tables are `USER_ACCOUNT`, `CUSTOMER`, `CUSTOMER_PHONE`, `MENU_ITEM`, `ORDER_RECORD`, `ORDER_DETAIL`, and `PAYMENT`. Order details retain the item price at order time. Subtotal is maintained from line totals, tax is 8%, and total is computed from subtotal and tax. Customer and menu deactivation preserve related business history.
 
-The database contains 17 stored procedures for customer, menu, order, payment, and dashboard operations, plus 10 functions: four scalar, three inline table-valued, and three multi-statement table-valued. See `Database/02_Stored_Procedures.sql` and `Database/03_Functions.sql` for their definitions.
+The database contains 17 stored procedures for customer, menu, order, payment, and dashboard operations, plus 10 functions: four scalar, three inline table-valued, and three multi-statement table-valued. `Database/05_Triggers.sql` defines four audit triggers for order details, inserted payments, menu price changes, and customer status changes. These triggers record history only and do not implement order totals or payment status logic.
 
 ## Repository layout
 
